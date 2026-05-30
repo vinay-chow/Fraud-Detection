@@ -1,107 +1,146 @@
-# Fraud Detection Using DBSCAN and Cluster Matching
+# Credit Card Fraud Detection: Three-Model Comparison
 
-This project detects potentially fraudulent credit-card transactions using
-DBSCAN cluster matching, Logistic Regression, and Random Forest models for
-prediction comparison. It is intended as a
-learning and portfolio project, not as a production fraud prevention system.
+[![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.3%2B-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
+[![Matplotlib](https://img.shields.io/badge/Matplotlib-3.7%2B-11557C)](https://matplotlib.org/)
 
-## How it works
+A reproducible machine-learning project for comparing three credit-card fraud
+detection approaches on the Kaggle Credit Card Fraud Detection dataset:
 
-Training:
+- **DBSCAN Cluster Matching** for an explainable unsupervised baseline
+- **Logistic Regression** for high fraud recall
+- **Random Forest** for strong overall classification performance
 
-1. Load labeled historical transactions from `data/raw/creditcard.csv`.
-2. Build a reproducible 5,000-row training sample that retains fraud examples
-   and fills the remaining slots with normal transactions.
-3. Reserve 20% of the selected rows for prediction evaluation.
-4. Scale `V1` to `V28` and `Amount` with `StandardScaler`.
-5. Use DBSCAN to group historical transactions.
-6. Mark clusters as fraud-dominant when they meet the configured minimum fraud
-   count and fraud rate.
-7. Train Logistic Regression and Random Forest models on the remaining rows.
-8. Save the model files and held-out prediction inputs.
+The pipeline preprocesses transactions, trains the models, predicts an untouched
+held-out sample, calculates evaluation metrics, and generates a Matplotlib
+dashboard.
 
-Prediction:
+> This repository is an educational portfolio project. It is not intended to
+> make production financial decisions.
 
-1. Load unlabeled transactions from `data/raw/new_transactions.csv`.
-2. Scale them with the saved scaler.
-3. Match each transaction to the nearest historical non-noise cluster centroid.
-4. Include the nearest DBSCAN profile as explainable context.
-5. Output fraud predictions from all three models and probabilities from the
-   supervised models.
-6. Compare all three models with the held-out labels and save a comparison
-   table, recall, F1 scores, and confusion matrices.
+## Results Dashboard
 
-DBSCAN does not provide a native `predict` method. The saved cluster profiles
-provide a simple, explainable approximation for unseen transactions.
+![Fraud detection model comparison](data/processed/model_comparison.png)
 
-## Project structure
+## Model Comparison
+
+The table below is generated from a held-out sample of **1,000 transactions**.
+The training workflow selects 5,000 records, reserves 20% for evaluation, and
+fits the models on the remaining 4,000 rows.
+
+| Model | Accuracy | Fraud Precision | Fraud Recall | Fraud F1 | False Alerts | Missed Fraud |
+|---|---:|---:|---:|---:|---:|---:|
+| DBSCAN Cluster Matching | 90.60% | 100.00% | 4.08% | 7.84% | 0 | 94 |
+| Logistic Regression | 97.50% | 82.88% | **93.88%** | 88.04% | 19 | **6** |
+| Random Forest | **98.70%** | **100.00%** | 86.73% | **92.90%** | **0** | 13 |
+
+### Interpretation
+
+- **Logistic Regression** detects the most fraud cases and is the best choice
+  when reducing missed fraud is the priority.
+- **Random Forest** achieves the best accuracy and fraud F1 score without false
+  alerts on this held-out sample.
+- **DBSCAN Cluster Matching** is intentionally conservative. It provides useful
+  cluster context, but it should not be used as the only fraud classifier.
+
+Detailed classification reports and confusion matrices are available in
+[`data/processed/model_evaluation.txt`](data/processed/model_evaluation.txt).
+
+## Workflow
+
+```mermaid
+flowchart LR
+    A["creditcard.csv"] --> B["Select 5,000 rows"]
+    B --> C["80% training split"]
+    B --> D["20% held-out prediction split"]
+    C --> E["StandardScaler"]
+    E --> F["DBSCAN Cluster Profiles"]
+    E --> G["Logistic Regression"]
+    E --> H["Random Forest"]
+    D --> I["Predict held-out transactions"]
+    F --> I
+    G --> I
+    H --> I
+    I --> J["CSV predictions"]
+    I --> K["Metrics report"]
+    K --> L["Matplotlib dashboard"]
+```
+
+DBSCAN does not expose a native `predict` method. This project saves historical
+non-noise cluster profiles and matches new transactions to their nearest cluster
+centroid within a configurable distance threshold.
+
+## Project Structure
 
 ```text
 .
 |-- data/
 |   |-- raw/
-|   |   |-- creditcard.csv
-|   |   |-- new_transactions.csv
-|   |   `-- new_transaction_labels.csv
+|   |   |-- creditcard.csv              # Download separately from Kaggle
+|   |   |-- new_transactions.csv        # Generated held-out inputs
+|   |   `-- new_transaction_labels.csv  # Generated held-out labels
 |   `-- processed/
-|       |-- creditcard_clustered.csv
-|       |-- fraud_predictions.csv
-|       `-- model_evaluation.txt
+|       |-- creditcard_clustered.csv     # Generated DBSCAN training output
+|       |-- fraud_predictions.csv        # Generated three-model predictions
+|       |-- model_evaluation.txt         # Tracked evaluation report
+|       `-- model_comparison.png         # Tracked visualization
 |-- models/
-|   |-- scaler.pkl
-|   |-- cluster_profiles.pkl
-|   |-- logistic_regression.pkl
-|   `-- random_forest.pkl
+|   |-- scaler.pkl                       # Generated
+|   |-- cluster_profiles.pkl             # Generated
+|   |-- logistic_regression.pkl          # Generated
+|   `-- random_forest.pkl                # Generated
 |-- src/
-|   |-- __init__.py
 |   |-- config.py
 |   |-- data_utils.py
+|   |-- train.py
 |   |-- predict.py
-|   `-- train.py
+|   `-- visualize.py
 |-- tests/
 |   `-- test_pipeline.py
-|-- .gitignore
-|-- README.md
-`-- requirements.txt
+|-- requirements.txt
+`-- README.md
 ```
 
-## Dataset
+Large datasets, serialized models, generated transaction CSVs, virtual
+environments, and cache directories are excluded from Git.
 
-Download the Kaggle [Credit Card Fraud Detection
-dataset](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) and place
-`creditcard.csv` in `data/raw/`.
+## Dataset Setup
 
-The expected historical columns are:
+Download the [Kaggle Credit Card Fraud Detection
+dataset](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud), then place
+the extracted file here:
+
+```text
+data/raw/creditcard.csv
+```
+
+The source CSV must contain:
 
 ```text
 Time, V1, V2, ... V28, Amount, Class
 ```
 
-`Class` is `0` for normal transactions and `1` for fraud.
-
-Training automatically creates `data/raw/new_transactions.csv` and
-`data/raw/new_transaction_labels.csv` from a held-out sample. The prediction
-input contains:
-
-```text
-Time, V1, V2, ... V28, Amount
-```
+`Class` is `0` for a normal transaction and `1` for fraud.
 
 ## Installation
 
+### macOS or Linux
+
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-On Windows PowerShell, activate the environment with:
+### Windows PowerShell
 
 ```powershell
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 ```
 
-## Run
+## Run the Pipeline
 
 ```bash
 python -m src.train
@@ -109,53 +148,42 @@ python -m src.predict
 python -m src.visualize
 ```
 
-Training creates:
+The commands create:
 
-```text
-models/scaler.pkl
-models/logistic_regression.pkl
-models/random_forest.pkl
-models/cluster_profiles.pkl
-data/processed/creditcard_clustered.csv
-data/raw/new_transactions.csv
-data/raw/new_transaction_labels.csv
-```
+| Command | Main outputs |
+|---|---|
+| `python -m src.train` | Scaler, model files, cluster profiles, and held-out prediction inputs |
+| `python -m src.predict` | Three-model predictions and the text evaluation report |
+| `python -m src.visualize` | Matplotlib comparison dashboard |
 
-Prediction creates:
+## Configuration
 
-```text
-data/processed/fraud_predictions.csv
-data/processed/model_evaluation.txt
-data/processed/model_comparison.png
-```
-
-`model_evaluation.txt` compares all three models using a summary table,
-held-out recall, F1 scores, and confusion matrices. It is generated after
-prediction.
-
-`model_comparison.png` contains a Matplotlib metric chart and confusion-matrix
-heatmaps for all three models. It is generated by `python -m src.visualize`.
-
-## Settings
-
-Tune the main settings in `src/config.py`:
+Tune the main settings in [`src/config.py`](src/config.py):
 
 ```python
 TRAINING_SAMPLE_SIZE = 5_000
+TEST_SIZE = 0.20
 DBSCAN_EPS = 2.0
 DBSCAN_MIN_SAMPLES = 5
 FRAUD_CLUSTER_MIN_COUNT = 10
 FRAUD_CLUSTER_MIN_RATE = 0.50
 MATCH_DISTANCE_MULTIPLIER = 1.25
+RANDOM_FOREST_ESTIMATORS = 200
 ```
 
-## Test
+## Tests
 
-The smoke test uses generated data, so it does not require the Kaggle dataset:
+The smoke tests use generated transactions, so they do not require the Kaggle
+dataset:
 
 ```bash
 python -m unittest
 ```
 
-For production work, compare this approach with supervised models when reliable
-labels are available, and evaluate performance with a held-out dataset.
+## Notes
+
+- Fraud detection is highly sensitive to class imbalance and business costs.
+- Accuracy alone is not enough; fraud recall, precision, F1 score, and the
+  confusion matrix should be considered together.
+- For a production system, add cross-validation, threshold tuning, monitoring,
+  and a larger supervised training strategy.
