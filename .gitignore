@@ -1,0 +1,15 @@
+.venv/
+.pycache/
+.mplconfig/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+
+data/raw/*.csv
+data/processed/*.csv
+models/*.pkl
+
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!models/.gitkeep

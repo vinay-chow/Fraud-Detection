@@ -1,0 +1,73 @@
+Fraud Detection Prediction Evaluation
+=====================================
+
+Predicted transactions: 1000 rows
+
+Model Comparison
+----------------
+
+| Model | Accuracy | Fraud Precision | Fraud Recall | Fraud F1 | False Fraud Alerts | Missed Fraud |
+|---|---:|---:|---:|---:|---:|---:|
+| DBSCAN Cluster Matching | 0.9060 | 1.0000 | 0.0408 | 0.0784 | 0 | 94 |
+| Logistic Regression | 0.9750 | 0.8288 | 0.9388 | 0.8804 | 19 | 6 |
+| Random Forest | 0.9870 | 1.0000 | 0.8673 | 0.9290 | 0 | 13 |
+
+DBSCAN Cluster Matching
+-----------------------
+
+Classification report:
+              precision    recall  f1-score   support
+
+           0     0.9056    1.0000    0.9505       902
+           1     1.0000    0.0408    0.0784        98
+
+    accuracy                         0.9060      1000
+   macro avg     0.9528    0.5204    0.5145      1000
+weighted avg     0.9149    0.9060    0.8650      1000
+
+Confusion matrix:
+Rows = actual class, columns = predicted class
+[[true normal, false fraud],
+ [missed fraud, detected fraud]]
+[[902   0]
+ [ 94   4]]
+
+Logistic Regression
+-------------------
+
+Classification report:
+              precision    recall  f1-score   support
+
+           0     0.9933    0.9789    0.9860       902
+           1     0.8288    0.9388    0.8804        98
+
+    accuracy                         0.9750      1000
+   macro avg     0.9110    0.9589    0.9332      1000
+weighted avg     0.9771    0.9750    0.9757      1000
+
+Confusion matrix:
+Rows = actual class, columns = predicted class
+[[true normal, false fraud],
+ [missed fraud, detected fraud]]
+[[883  19]
+ [  6  92]]
+
+Random Forest
+-------------
+
+Classification report:
+              precision    recall  f1-score   support
+
+           0     0.9858    1.0000    0.9928       902
+           1     1.0000    0.8673    0.9290        98
+
+    accuracy                         0.9870      1000
+   macro avg     0.9929    0.9337    0.9609      1000
+weighted avg     0.9872    0.9870    0.9866      1000
+
+Confusion matrix:
+Rows = actual class, columns = predicted class
+[[true normal, false fraud],
+ [missed fraud, detected fraud]]
+[[902   0]
+ [ 13  85]]
